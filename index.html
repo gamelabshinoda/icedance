@@ -16,7 +16,8 @@ canvas{width:100%;aspect-ratio:4/5;background:var(--ice);border:3px solid var(--
 input,button{font:inherit;padding:8px 12px;border-radius:8px;border:2px solid var(--ink);background:var(--ice);color:var(--ink)}
 input{width:9em}button:disabled{opacity:.4}
 [hidden]{display:none!important}
-nav button{flex:1}nav [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+nav button,.modes button{flex:1}nav [aria-pressed=true],.modes [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#modeDesc{text-align:center;opacity:.85;margin:4px 0}.privacy{text-align:center;font-size:13px;margin:6px 0}
 #zoom{position:fixed;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:12px;background:#0d1830ee;color:#fff}#zoom canvas{width:min(90vw,60vh);border-radius:60px}
 .mini{width:47%}.mini canvas{border-width:3px;border-radius:40px;box-shadow:none}.mini .tag{text-align:center;font-weight:700;color:var(--a)}.mini .tag.opp{color:var(--b)}
 #full{display:none;position:fixed;inset:0;z-index:20;background:#0d1830}#v{width:100%;height:100%;display:block}
@@ -56,19 +57,23 @@ ol li:first-child{border:2px solid var(--gold)}
 <body>
 <main>
 <h1>氷上ペアライン</h1>
-<nav class="r"><button id="t0" aria-pressed="true">滑る</button><button id="t1">保存した軌跡</button><button id="t2">ランキング</button></nav>
+<nav class="r"><button id="t0" aria-pressed="true">ゲーム</button><button id="t1">保存した軌跡</button><button id="t2">ランキング</button></nav>
+<p class="privacy"><a href="privacy.html" style="color:inherit">このサイトについて・プライバシーポリシー</a></p>
 <section id="p0">
-<details open><summary>遊び方</summary><ul><li>軌跡を描いて「滑る」を押すと、その軌跡をスケーターが滑ります。軌跡は20%以上使い、上限まで描けます。何回に分けて描いてもよく、離れた場所へはジャンプします。</li><li>2人で滑る場合は、同じ合言葉を入れるか「誰かと組む」を押します。演技後は、自分の軌跡も相手の軌跡も保存できます。保存した軌跡はNPC練習で使えますが、ペア対戦ではその場で描いてください。</li><li>美しい曲線、ほどよい距離、息の合った動きが高得点。軌跡が交わるとリフトが決まります。</li></ul></details>
+<details open><summary>遊び方</summary><ul><li>軌跡を描いて「滑る」を押すと、その軌跡をスケーターが滑ります。軌跡は20%以上使い、上限まで描けます。何回に分けて描いてもよく、離れた場所へはジャンプします。</li><li>モードは3つあります。「CPUと練習」は1人でCPUと滑る練習で、ランキングには載りません。「合言葉で友達と」は同じ合言葉を入れた友達と組み、ペア固定部門に載ります。「ランダムで誰かと」は待っている誰かと自動で組み、ランダム部門に載ります。</li><li>演技後は、自分の軌跡も相手の軌跡も保存できます。保存した軌跡はCPU練習で使えますが、ペア対戦ではその場で描いてください。</li><li>美しい曲線、ほどよい距離、息の合った動きが高得点。軌跡が交わるとリフトが決まります。</li></ul></details>
 <div class="r"><input id="nick" placeholder="名前" maxlength="10"></div>
-<div class="r"><input id="room" placeholder="合言葉" maxlength="12"><button id="join">ペアを組む</button><button id="any">誰かと組む</button></div>
-<div id="msg" role="status">名前を入れてペアを組みましょう。そのまま「滑る」を押すと、NPCと練習できます。</div>
+<div class="r modes" role="group" aria-label="モード"><button id="mCpu" aria-pressed="true">CPUと練習</button><button id="mRoom" aria-pressed="false">合言葉で友達と</button><button id="mAny" aria-pressed="false">ランダムで誰かと</button></div>
+<div id="modeDesc">1人でCPUと滑る練習です。ランキングには載りません。保存した軌跡も使えます。</div>
+<div class="r" id="roomRow" hidden><input id="room" placeholder="合言葉（友達と同じ言葉）" maxlength="12"><button id="join">この合言葉で入る</button></div>
+<div class="r" id="anyRow" hidden><button id="any">ランダム相手を探す</button></div>
+<div id="msg" role="status">軌跡を描いて「滑る」を押してください。</div>
 <canvas id="c" width="400" height="500"></canvas>
 <div id="full"><canvas id="v"></canvas><div id="fx" role="status"></div><button id="close">閉じる</button></div>
 <div class="row"><span>軌跡の残り</span><span id="left">100%</span></div><meter id="ink" value="1" max="1"></meter>
 <div class="r"><button id="go" disabled>滑る</button><button id="next">描き直す</button><button id="erase" aria-pressed="false">消しゴム</button><button id="all">全部消す</button><button id="save" hidden>この軌跡を保存</button><button id="saveOpp" hidden>相手の軌跡を保存</button></div>
 <div class="r" id="traces" hidden><button data-t="0">自分の軌跡</button><button data-t="1">相手の軌跡</button><button data-t="2">両方</button></div>
 <div id="score"></div>
-</section><section id="p1" hidden><p>この端末に保存した軌跡です。NPC練習で使えます。ペア対戦ではその場で描いてください。</p><div id="saved" class="r"></div></section>
+</section><section id="p1" hidden><p>この端末に保存した軌跡です。CPU練習で使えます。ペア対戦ではその場で描いてください。</p><div id="saved" class="r"></div></section>
 <section id="p2" hidden><p>ランキングには、ペアごとの最高得点だけが表示されます。名前が同じでも、別のユーザー同士のペアは別々に登録されます。</p><h2>ランダム部門</h2>
 <ol id="ranking_random"></ol>
 <h2>ペア固定部門</h2>
@@ -83,7 +88,7 @@ ol li:first-child{border:2px solid var(--gold)}
 <script>
 const $=i=>document.getElementById(i),c=$('c'),g=c.getContext('2d');
 let me=Math.random().toString(36).slice(2,10);
-let pts=[],down=false,locked=false,round=1,col=null,unsub=null,opp=null,anim=0,fromSaved=false,needNext=false;
+let pts=[],down=false,locked=false,round=1,col=null,unsub=null,opp=null,anim=0,fromSaved=false,needNext=false,mode='cpu';
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v);
 const say=t=>$('msg').textContent=t;
 
@@ -310,15 +315,26 @@ function check(){
   else say('相手の軌跡を待っています…');
 }
 $('go').onclick=async()=>{
-  if(col&&fromSaved)return say('保存した軌跡はNPC練習だけ使えます。ペア対戦では「全部消す」を押して、その場で描いてください。');
+  if(mode!=='cpu'&&!col)return say(mode==='room'?'先に合言葉を入れて「この合言葉で入る」を押してください。':'先に「ランダム相手を探す」を押してください。');
+  if(col&&fromSaved)return say('保存した軌跡はCPU練習だけ使えます。ペア対戦では「全部消す」を押して、その場で描いてください。');
   try{ac??=new AudioContext();ac.resume()}catch(e){}
   const raw=resample(pts).p.map(q=>q.map(Math.round));
-  if(!col){pair=null;const f=[1,2,3].sort(()=>Math.random()-.5),p=Math.random()*6,q=Math.random()*6;const npc=Array.from({length:100},(_,i)=>{const a=i/99*6.28;return[Math.round(200+130*Math.sin(f[0]*a+p)),Math.round(250+180*Math.sin(f[1]*a+q))]});say('NPCとペアで滑ります！');perform([{color:'--a',raw},{color:'--b',raw:npc}]);return}
+  if(!col){pair=null;const f=[1,2,3].sort(()=>Math.random()-.5),p=Math.random()*6,q=Math.random()*6;const npc=Array.from({length:100},(_,i)=>{const a=i/99*6.28;return[Math.round(200+130*Math.sin(f[0]*a+p)),Math.round(250+180*Math.sin(f[1]*a+q))]});say('CPUとペアで滑ります！');perform([{color:'--a',raw},{color:'--b',raw:npc}]);return}
   locked=true;$('go').disabled=true;mine=JSON.stringify(raw);
   try{await col.doc(me).set({r:round,line:mine,name:nick()});if(opp)opp.mine=mine;say('相手の軌跡を待っています…');check()}
   catch(e){locked=false;$('go').disabled=false;say('送信できませんでした。ページの参加権限と通信を確認してください。')}
 };
 let mine='',beat=0,kind='ranking';
+const MODE_DESC={cpu:'1人でCPUと滑る練習です。ランキングには載りません。保存した軌跡も使えます。',room:'友達と同じ合言葉を入れると、2人で組めます。ペア固定部門のランキングに載ります。',any:'待っている誰かと自動で組めます。ランダム部門のランキングに載ります。'};
+function setMode(m){
+  if(locked&&!needNext)return say('演技中・相手待ちの間はモードを切り替えられません。');
+  mode=m;
+  $('mCpu').setAttribute('aria-pressed',m==='cpu');$('mRoom').setAttribute('aria-pressed',m==='room');$('mAny').setAttribute('aria-pressed',m==='any');
+  $('modeDesc').textContent=MODE_DESC[m];$('roomRow').hidden=m!=='room';$('anyRow').hidden=m!=='any';
+  if(unsub)unsub();unsub=null;col=null;opp=null;clearInterval(beat);
+  say(m==='cpu'?'CPU練習です。軌跡を描いて「滑る」を押してください。':m==='room'?'合言葉を入れて「この合言葉で入る」を押してください。':'「ランダム相手を探す」を押してください。');
+}
+$('mCpu').onclick=()=>setMode('cpu');$('mRoom').onclick=()=>setMode('room');$('mAny').onclick=()=>setMode('any');
 $('any').onclick=async()=>{
   const db=await dbP;
   if(!db)return say('この画面ではオンライン対戦できません。');
@@ -354,7 +370,7 @@ $('join').onclick=async()=>{
   },()=>say('接続が切れました。ページを開き直してください。'));
   const set=col.doc.bind(col);
   col={doc:id=>({set:v=>set(id).set({...v,at:Date.now()})})};
-  $('join').disabled=false;$('next').onclick();say('入室しました。軌跡を描いて「滑る」を押してください。');round=1;shown=0;
+  $('join').disabled=false;$('next').onclick();say('組めました。軌跡を描いて「滑る」を押してください。');round=1;shown=0;
 };
 const load=()=>{try{return JSON.parse(localStorage.getItem('lines'))||[]}catch(e){return[]}};
 const store=a=>{try{localStorage.setItem('lines',JSON.stringify(a));return true}catch(e){return false}};
@@ -375,7 +391,7 @@ function list(){
       if(needNext)$('next').onclick();
       else{cancelAnimationFrame(anim);view(false);$('traces').hidden=true;$('save').hidden=true;$('saveOpp').hidden=true;locked=down=false;$('score').textContent=''}
       pts=p.map(q=>[...q]);fromSaved=true;setErase(false);clear();line(pts,css('--a'));$('go').disabled=used()<MAX*.2;tab(0);
-      say(col?'保存した軌跡はペア対戦では使えません。「全部消す」を押して、その場で描いてください。':'保存した軌跡を読み込みました。NPC練習で使えます。');
+      say(mode!=='cpu'?'保存した軌跡はCPU練習だけ使えます。使う場合は「CPUと練習」に切り替えてください。':'保存した軌跡を読み込みました。CPU練習で使えます。');
     };
     del.onclick=()=>{a.splice(i,1);store(a);list()};
     cv.onclick=()=>{const z=document.createElement('div'),big=cv.cloneNode();z.id='zoom';big.getContext('2d').drawImage(cv,0,0);z.append(big,'タップで閉じる');z.onclick=()=>z.remove();document.body.append(z)};
