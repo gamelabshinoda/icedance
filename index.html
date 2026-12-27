@@ -253,7 +253,7 @@ function result(R){
   const q=Math.round((A.total+B.total)/4),n=Math.round(Math.max(0,100-Math.abs(dist-60)*.8)),m=Math.round(har*100/99),score=q+n+m+meet(R).length*30;
   box.innerHTML=`<div>ペア得点</div><div class="big">${score}</div>`+[['演技の美しさ',q,200],['ほどよい距離',n,100],['動きの調和',m,100],['リフト',meet(R).length*30,150]].map(([t,v,max])=>`<div class="row"><span>${t}</span><span>${v} / ${max}</span></div><meter value="${v}" max="${max}"></meter>`).join('');
   const share=document.createElement('a');share.className='xshare';share.target='_blank';share.rel='noopener';share.textContent='Xで結果をシェア';
-  share.href='https://twitter.com/intent/tweet?text='+encodeURIComponent(`2人で描いた線を滑らせたら${score}点！リフト${meet(R).length}回成功⛸️\n描いた軌跡がそのまま演技になる『氷上ペアライン』`)+'&url='+encodeURIComponent('https://namakemono8821-dot.github.io/icedance/')+'&hashtags='+encodeURIComponent('氷上ペアライン');
+  share.href='https://twitter.com/intent/tweet?text='+encodeURIComponent(`2人で描いた線を滑らせたら${score}点！リフト${meet(R).length}回成功⛸️\n描いた軌跡がそのまま演技になる『氷上ペアライン』`)+'&url='+encodeURIComponent('https://gamelabshinoda.github.io/icedance/')+'&hashtags='+encodeURIComponent('氷上ペアライン');
   box.append(share);
   say('演技終了！');
   if(pair){const ref=rankDb.collection(pair.col).doc(pair.id);ref.get().then(d=>{if(!d.exists||score>d.data().score)return ref.set({names:pair.names,score,detail:`演技の美しさ ${q}/200・ほどよい距離 ${n}/100・動きの調和 ${m}/100・リフト ${meet(R).length*30}/150`})}).catch(()=>say('ランキングに登録できませんでした。'))}
