@@ -251,7 +251,7 @@ function result(R){
   const q=Math.round((A.total+B.total)/4),n=Math.round(Math.max(0,100-Math.abs(dist-60)*.8)),m=Math.round(har*100/99),score=q*2+n+m+meet(R).length*30;
   box.innerHTML=`<div>ペア得点</div><div class="big">${score}</div>`+[['演技の美しさ',q*2,200],['ほどよい距離',n,100],['動きの調和',m,100],['リフト',meet(R).length*30,150]].map(([t,v,max])=>`<div class="row"><span>${t}</span><span>${v} / ${max}</span></div><meter value="${v}" max="${max}"></meter>`).join('');
   say('演技終了！');
-  if(pair)rankDb.collection(pair.col).doc(pair.id).set({names:pair.names,score}).catch(()=>say('ランキングに登録できませんでした。'));
+  if(pair){const ref=rankDb.collection(pair.col).doc(pair.id);ref.get().then(d=>{if(!d.exists||score>d.data().score)return ref.set({names:pair.names,score})}).catch(()=>say('ランキングに登録できませんでした。'))}
 }
 let rankDb=null;
 const dbP=(async()=>{
@@ -300,7 +300,7 @@ function check(){
   if(!col||!locked||shown===round)return;
   if(opp&&opp.r===round){shown=round;say('ペアの演技！');
     const two=[[me,nick()],[opp.id,opp.name]].sort();
-    pair={col:kind,id:`${two[0][0]}-${two[1][0]}-${round}`,names:two.map(x=>x[1]).join('・')};
+    pair={col:kind,id:`${two[0][0]}-${two[1][0]}-1`,names:two.map(x=>x[1]).join('・')};
     perform([{color:'--a',raw:JSON.parse(opp.mine)},{color:'--b',raw:JSON.parse(opp.line)}])}
   else say('相手の軌跡を待っています…');
 }
