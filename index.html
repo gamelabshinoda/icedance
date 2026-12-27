@@ -262,7 +262,7 @@ const dbP=(async()=>{
 dbP.then(db=>{
   if(!db){$('ranking').textContent=$('ranking_random').textContent='この画面ではランキングを表示できません。';return}
   rankDb=db;
-  ['ranking','ranking_random'].forEach(k=>db.collection(k).orderBy('score','desc').limit(10).onSnapshot(s=>{
+  ['ranking','ranking_random'].forEach(k=>db.collection(k).orderBy('score','desc').limit(30).onSnapshot(s=>{
     $(k).textContent='';
     s.docs.forEach(d=>{const v=d.data(),li=document.createElement('li');li.textContent=`${String(v.names).replace(' & ','・')}ペア ${v.score}点`;$(k).append(li)});
   },()=>say('ランキングを読み込めませんでした。')));
