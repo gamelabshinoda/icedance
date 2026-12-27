@@ -18,7 +18,7 @@ input{width:9em}button:disabled{opacity:.4}
 [hidden]{display:none!important}
 nav button{flex:1}nav [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #zoom{position:fixed;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:12px;background:#0d1830ee;color:#fff}#zoom canvas{width:min(90vw,60vh);border-radius:60px}
-.mini{width:47%}.mini canvas{border-width:3px;border-radius:40px;box-shadow:none}
+.mini{width:47%}.mini canvas{border-width:3px;border-radius:40px;box-shadow:none}.mini .tag{text-align:center;font-weight:700;color:var(--a)}.mini .tag.opp{color:var(--b)}
 #full{display:none;position:fixed;inset:0;z-index:20;background:#0d1830}#v{width:100%;height:100%;display:block}
 #fx{position:absolute;top:18%;left:0;right:0;text-align:center;font:800 34px 'Shippori Mincho',serif;color:#ffd66b;text-shadow:0 0 16px #ff6fa8,0 2px 4px #000;pointer-events:none}
 #fx:not(:empty){animation:pop .5s ease-out}@keyframes pop{from{transform:scale(2);opacity:0}}
@@ -58,7 +58,7 @@ ol li:first-child{border:2px solid var(--gold)}
 <h1>氷上ペアライン</h1>
 <nav class="r"><button id="t0" aria-pressed="true">滑る</button><button id="t1">保存した軌跡</button><button id="t2">ランキング</button></nav>
 <section id="p0">
-<details open><summary>遊び方</summary><ul><li>軌跡を描いて「滑る」を押すと、その軌跡をスケーターが滑ります。軌跡は20%以上使い、上限まで描けます。何回に分けて描いてもよく、離れた場所へはジャンプします。</li><li>2人で滑る場合は、同じ合言葉を入れるか「誰かと組む」を押します。演技後は、自分の軌跡も相手の軌跡も保存して後で使えます。</li><li>美しい曲線、ほどよい距離、息の合った動きが高得点。軌跡が交わるとリフトが決まります。</li></ul></details>
+<details open><summary>遊び方</summary><ul><li>軌跡を描いて「滑る」を押すと、その軌跡をスケーターが滑ります。軌跡は20%以上使い、上限まで描けます。何回に分けて描いてもよく、離れた場所へはジャンプします。</li><li>2人で滑る場合は、同じ合言葉を入れるか「誰かと組む」を押します。演技後は、自分の軌跡も相手の軌跡も保存できます。保存した軌跡はNPC練習で使えますが、ペア対戦ではその場で描いてください。</li><li>美しい曲線、ほどよい距離、息の合った動きが高得点。軌跡が交わるとリフトが決まります。</li></ul></details>
 <div class="r"><input id="nick" placeholder="名前" maxlength="10"></div>
 <div class="r"><input id="room" placeholder="合言葉" maxlength="12"><button id="join">ペアを組む</button><button id="any">誰かと組む</button></div>
 <div id="msg" role="status">名前を入れてペアを組みましょう。そのまま「滑る」を押すと、NPCと練習できます。</div>
@@ -68,7 +68,7 @@ ol li:first-child{border:2px solid var(--gold)}
 <div class="r"><button id="go" disabled>滑る</button><button id="next">描き直す</button><button id="erase" aria-pressed="false">消しゴム</button><button id="all">全部消す</button><button id="save" hidden>この軌跡を保存</button><button id="saveOpp" hidden>相手の軌跡を保存</button></div>
 <div class="r" id="traces" hidden><button data-t="0">自分の軌跡</button><button data-t="1">相手の軌跡</button><button data-t="2">両方</button></div>
 <div id="score"></div>
-</section><section id="p1" hidden><p>この端末に保存した軌跡です。</p><div id="saved" class="r"></div></section>
+</section><section id="p1" hidden><p>この端末に保存した軌跡です。NPC練習で使えます。ペア対戦ではその場で描いてください。</p><div id="saved" class="r"></div></section>
 <section id="p2" hidden><p>ランキングには、ペアごとの最高得点だけが表示されます。名前が同じでも、別のユーザー同士のペアは別々に登録されます。</p><h2>ランダム部門</h2>
 <ol id="ranking_random"></ol>
 <h2>ペア固定部門</h2>
@@ -83,7 +83,7 @@ ol li:first-child{border:2px solid var(--gold)}
 <script>
 const $=i=>document.getElementById(i),c=$('c'),g=c.getContext('2d');
 let me=Math.random().toString(36).slice(2,10);
-let pts=[],down=false,locked=false,round=1,col=null,unsub=null,opp=null,anim=0;
+let pts=[],down=false,locked=false,round=1,col=null,unsub=null,opp=null,anim=0,fromSaved=false,needNext=false;
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v);
 const say=t=>$('msg').textContent=t;
 
@@ -245,7 +245,7 @@ function stage(R){
   draw.end=end;return draw;
 }
 function result(R){
-  cheer();lastR=R;$('save').hidden=false;$('saveOpp').hidden=!R[1];$('traces').hidden=!R[1];$('close').textContent='結果を見る';
+  cheer();lastR=R;needNext=true;$('save').hidden=false;$('saveOpp').hidden=!R[1];$('traces').hidden=!R[1];$('close').textContent='結果を見る';
   const[A,B]=R,box=$('score');
   if(!B){box.textContent=`練習 ${A.total}点 / 400（${A.s.map(x=>x[0]+' '+x[1]).join('、')}）`;return}
   let dist=0,har=0;
@@ -282,7 +282,7 @@ const pos=e=>{
 let erasing=false;
 function setErase(on){erasing=on;const b=$('erase');b.setAttribute('aria-pressed',on);b.textContent=on?'消しゴム使用中':'消しゴム';b.style.borderColor=on?'var(--gold)':''}
 $('erase').onclick=()=>setErase(!erasing);
-$('all').onclick=()=>{if(locked)return;pts=[];down=false;setErase(false);clear();$('go').disabled=true};
+$('all').onclick=()=>{if(locked)return;pts=[];fromSaved=false;down=false;setErase(false);clear();$('go').disabled=true};
 let last=null;
 function densify(){
   const S=[];pts.forEach(p=>{if(p[2]||!S.length)S.push([]);S[S.length-1].push(p)});
@@ -310,6 +310,7 @@ function check(){
   else say('相手の軌跡を待っています…');
 }
 $('go').onclick=async()=>{
+  if(col&&fromSaved)return say('保存した軌跡はNPC練習だけ使えます。ペア対戦では「全部消す」を押して、その場で描いてください。');
   try{ac??=new AudioContext();ac.resume()}catch(e){}
   const raw=resample(pts).p.map(q=>q.map(Math.round));
   if(!col){pair=null;const f=[1,2,3].sort(()=>Math.random()-.5),p=Math.random()*6,q=Math.random()*6;const npc=Array.from({length:100},(_,i)=>{const a=i/99*6.28;return[Math.round(200+130*Math.sin(f[0]*a+p)),Math.round(250+180*Math.sin(f[1]*a+q))]});say('NPCとペアで滑ります！');perform([{color:'--a',raw},{color:'--b',raw:npc}]);return}
@@ -334,7 +335,7 @@ $('any').onclick=async()=>{
   }catch(e){say('接続できませんでした。参加権限と通信を確認してください。')}
 };
 const nick=()=>$('nick').value.trim()||'ななし';
-$('next').onclick=()=>{cancelAnimationFrame(anim);view(false);$('traces').hidden=true;$('save').hidden=true;$('saveOpp').hidden=true;round=Math.max(round+1,opp?opp.r:0);locked=down=false;pts=[];setErase(false);clear();$('score').textContent='';$('go').disabled=true;say('軌跡を描いてください。')};
+$('next').onclick=()=>{cancelAnimationFrame(anim);view(false);$('traces').hidden=true;$('save').hidden=true;$('saveOpp').hidden=true;round=Math.max(round+1,opp?opp.r:0);locked=down=false;pts=[];fromSaved=false;needNext=false;setErase(false);clear();$('score').textContent='';$('go').disabled=true;say('軌跡を描いてください。')};
 
 $('join').onclick=async()=>{
   const code=$('room').value.trim().replace(/[\/\s.]/g,'');
@@ -361,28 +362,39 @@ function tab(n){[0,1,2].forEach(i=>{$('p'+i).hidden=i!==n;$('t'+i).setAttribute(
 [0,1,2].forEach(i=>$('t'+i).onclick=()=>tab(i));
 function list(){
   const box=$('saved'),a=load();box.textContent=a.length?'':'まだ保存した軌跡がありません。';
-  a.forEach((p,i)=>{
-    const d=document.createElement('div'),cv=document.createElement('canvas'),x=cv.getContext('2d');d.className='mini';cv.width=400;cv.height=500;
-    x.strokeStyle=css('--a');x.lineWidth=8;x.beginPath();p.forEach((q,j)=>j&&!q[2]?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();
-    const use=document.createElement('button'),del=document.createElement('button');use.textContent='使う';del.textContent='削除';
-    use.onclick=()=>{$('next').onclick();pts=p.map(q=>[...q]);clear();line(pts,css('--a'));$('go').disabled=used()<MAX*.2;tab(0)};
+  a.forEach((e,i)=>{
+    const p=Array.isArray(e)?e:e?.p,opp=!Array.isArray(e)&&!!e?.opp;
+    if(!Array.isArray(p))return;
+    const d=document.createElement('div'),cv=document.createElement('canvas'),x=cv.getContext('2d'),tag=document.createElement('div');d.className='mini';cv.width=400;cv.height=500;
+    tag.className='tag'+(opp?' opp':'');tag.textContent=opp?'相手の軌跡':'自分の軌跡';
+    x.strokeStyle=css(opp?'--b':'--a');x.lineWidth=8;x.beginPath();p.forEach((q,j)=>j&&!q[2]?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();
+    const use=document.createElement('button'),del=document.createElement('button');del.textContent='削除';
+    use.textContent='練習で使う';
+    use.onclick=()=>{
+      if(locked&&!needNext)return say('演技中・相手待ちの間は保存した軌跡を読み込めません。');
+      if(needNext)$('next').onclick();
+      else{cancelAnimationFrame(anim);view(false);$('traces').hidden=true;$('save').hidden=true;$('saveOpp').hidden=true;locked=down=false;$('score').textContent=''}
+      pts=p.map(q=>[...q]);fromSaved=true;setErase(false);clear();line(pts,css('--a'));$('go').disabled=used()<MAX*.2;tab(0);
+      say(col?'保存した軌跡はペア対戦では使えません。「全部消す」を押して、その場で描いてください。':'保存した軌跡を読み込みました。NPC練習で使えます。');
+    };
     del.onclick=()=>{a.splice(i,1);store(a);list()};
     cv.onclick=()=>{const z=document.createElement('div'),big=cv.cloneNode();z.id='zoom';big.getContext('2d').drawImage(cv,0,0);z.append(big,'タップで閉じる');z.onclick=()=>z.remove();document.body.append(z)};
-    d.append(cv,use,del);box.append(d);
+    d.append(tag,cv,use,del);box.append(d);
   });
 }
-function saveLine(p,label){
+function saveLine(p,label,opp=false){
   if(!p||p.length<5)return say('保存できる軌跡がありません。');
   const line=p.map(q=>q.map(v=>Math.round(v))),a=load();
-  if(a.some(x=>JSON.stringify(x)===JSON.stringify(line)))return say('その軌跡は保存済みです。');
+  const same=e=>JSON.stringify(Array.isArray(e)?e:e?.p)===JSON.stringify(line)&&(!Array.isArray(e)&&!!e?.opp)===opp;
+  if(a.some(same))return say('その軌跡は保存済みです。');
   if(a.length>=12)return say('保存は12本までです。古い軌跡を削除してください。');
-  a.unshift(line);say(store(a)?`${label}を保存しました。`:'この端末では保存できませんでした。');
+  a.unshift(opp?{p:line,opp:1}:line);say(store(a)?`${label}を保存しました。`:'この端末では保存できませんでした。');
 }
 $('save').onclick=()=>{
   if(pts.length<5)return say('先に軌跡を描いてください。');
   saveLine(pts,'軌跡');
 };
-$('saveOpp').onclick=()=>saveLine(lastR?.[1]?.raw,'相手の軌跡');
+$('saveOpp').onclick=()=>saveLine(lastR?.[1]?.raw,'相手の軌跡',true);
 </script>
 </body>
 </html>
