@@ -80,7 +80,7 @@ ol li:first-child{border:2px solid var(--gold)}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const $=i=>document.getElementById(i),c=$('c'),g=c.getContext('2d');
-const me=Math.random().toString(36).slice(2,10);
+let me=Math.random().toString(36).slice(2,10);
 let pts=[],down=false,locked=false,round=1,col=null,unsub=null,opp=null,anim=0;
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v);
 const say=t=>$('msg').textContent=t;
@@ -256,7 +256,7 @@ function result(R){
 let rankDb=null;
 const dbP=(async()=>{
   firebase.initializeApp({apiKey:"AIzaSyDY71TQNCOEaKTIhnTN6vnzma4s0P2Deog",authDomain:"icedance-pairline.firebaseapp.com",projectId:"icedance-pairline",storageBucket:"icedance-pairline.firebasestorage.app",messagingSenderId:"785761992765",appId:"1:785761992765:web:fd2fbf5e70ba432ff4aa54"});
-  await firebase.auth().signInAnonymously();
+  me=(await firebase.auth().signInAnonymously()).user.uid;
   return firebase.firestore();
 })().catch(e=>{console.error(e);return null});
 dbP.then(db=>{
