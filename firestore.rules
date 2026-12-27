@@ -1,0 +1,57 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /rooms/{code}/players/{pid} {
+      allow read: if request.auth != null && code.size() >= 4;
+      allow create, update: if request.auth != null && request.auth.uid == pid
+        && code.size() >= 4
+        && request.resource.data.keys().hasOnly(['r', 'line', 'name', 'at'])
+        && request.resource.data.r is int
+        && request.resource.data.r >= 1
+        && request.resource.data.r <= 999
+        && request.resource.data.at is int
+        && request.resource.data.line is string
+        && request.resource.data.line.size() >= 10
+        && request.resource.data.line.size() < 5000
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 10;
+    }
+    match /lobby/next {
+      allow read: if request.auth != null;
+      allow delete: if request.auth != null && resource.data.by == request.auth.uid;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['code', 'by', 'at'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.code is string
+        && request.resource.data.code.matches('any-[A-Za-z0-9]+')
+        && request.resource.data.at is int;
+    }
+    match /{board}/{id} {
+      function validRanking() {
+        let parts = id.split('-');
+        return request.auth != null && board in ['ranking', 'ranking_random']
+          && parts.size() == 3
+          && parts[2] == '1'
+          && parts[0].size() >= 20 && parts[0].size() <= 40
+          && parts[1].size() >= 20 && parts[1].size() <= 40
+          && parts[0] != parts[1]
+          && request.auth.uid in parts
+          && request.resource.data.keys().hasOnly(['names', 'score', 'detail'])
+          && request.resource.data.keys().hasAll(['names', 'score', 'detail'])
+          && request.resource.data.names is string
+          && request.resource.data.names.size() >= 3
+          && request.resource.data.names.size() <= 25
+          && request.resource.data.detail is string
+          && request.resource.data.detail.matches('演技の美しさ [0-9]+/200・ほどよい距離 [0-9]+/100・動きの調和 [0-9]+/100・リフト (0|30|60|90|120|150)/150')
+          && request.resource.data.score is int
+          && request.resource.data.score >= 0
+          && request.resource.data.score <= 550;
+      }
+      allow read: if request.auth != null && board in ['ranking', 'ranking_random'];
+      allow create: if validRanking();
+      allow update: if validRanking()
+        && request.resource.data.score > resource.data.score;
+    }
+  }
+}

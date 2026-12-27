@@ -64,7 +64,7 @@ ol li:first-child{border:2px solid var(--gold)}
 <div class="r"><input id="nick" placeholder="名前" maxlength="10"></div>
 <div class="r modes" role="group" aria-label="モード"><button id="mCpu" aria-pressed="true">CPUと練習</button><button id="mRoom" aria-pressed="false">合言葉で友達と</button><button id="mAny" aria-pressed="false">ランダムで誰かと</button></div>
 <div id="modeDesc">1人でCPUと滑る練習です。ランキングには載りません。保存した軌跡も使えます。</div>
-<div class="r" id="roomRow" hidden><input id="room" placeholder="合言葉（友達と同じ言葉）" maxlength="12"><button id="join">この合言葉で入る</button></div>
+<div class="r" id="roomRow" hidden><input id="room" placeholder="合言葉（4文字以上、友達と同じ言葉）" maxlength="12"><button id="join">この合言葉で入る</button></div>
 <div class="r" id="anyRow" hidden><button id="any">ランダム相手を探す</button></div>
 <div id="msg" role="status">軌跡を描いて「滑る」を押してください。</div>
 <canvas id="c" width="400" height="500"></canvas>
@@ -308,10 +308,13 @@ c.onpointerup=c.onpointercancel=()=>{down=false;if(locked)return;const short=use
 let shown=0;
 function check(){
   if(!col||!locked||shown===round)return;
-  if(opp&&opp.r===round){shown=round;say('ペアの演技！');
-    const two=[[me,nick()],[opp.id,opp.name]].sort();
+  if(opp&&opp.r===round){
+    let mineRaw=null,oppRaw=null;try{mineRaw=validLine(JSON.parse(opp.mine));oppRaw=validLine(JSON.parse(opp.line))}catch(e){}
+    if(!mineRaw||!oppRaw){locked=false;$('go').disabled=false;return say('相手の軌跡データが壊れているため、演技できませんでした。')}
+    shown=round;say('ペアの演技！');
+    const two=[[me,nick()],[opp.id,String(opp.name||'ななし').slice(0,10)]].sort();
     pair={col:kind,id:`${two[0][0]}-${two[1][0]}-1`,names:two.map(x=>x[1]).join('・')};
-    perform([{color:'--a',raw:JSON.parse(opp.mine)},{color:'--b',raw:JSON.parse(opp.line)}])}
+    perform([{color:'--a',raw:mineRaw},{color:'--b',raw:oppRaw}])}
   else say('相手の軌跡を待っています…');
 }
 $('go').onclick=async()=>{
@@ -350,12 +353,13 @@ $('any').onclick=async()=>{
     let n=0;beat=setInterval(()=>{if(opp||++n>15||$('room').value!==code){clearInterval(beat);if(!opp)say('相手が見つかりませんでした。もう一度押してください。')}else post()},20000);
   }catch(e){say('接続できませんでした。参加権限と通信を確認してください。')}
 };
-const nick=()=>$('nick').value.trim()||'ななし';
+const nick=()=>$('nick').value.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,10)||'ななし';
+const validLine=a=>Array.isArray(a)&&a.length>=5&&a.length<=200&&a.every(q=>Array.isArray(q)&&q.length>=2&&Number.isFinite(q[0])&&Number.isFinite(q[1])&&q[0]>=-50&&q[0]<=450&&q[1]>=-50&&q[1]<=550)?a.map(q=>[Math.round(q[0]),Math.round(q[1]),...(q[2]?[1]:[])]):null;
 $('next').onclick=()=>{cancelAnimationFrame(anim);view(false);$('traces').hidden=true;$('save').hidden=true;$('saveOpp').hidden=true;round=Math.max(round+1,opp?opp.r:0);locked=down=false;pts=[];fromSaved=false;needNext=false;setErase(false);clear();$('score').textContent='';$('go').disabled=true;say('軌跡を描いてください。')};
 
 $('join').onclick=async()=>{
   const code=$('room').value.trim().replace(/[\/\s.]/g,'');
-  if(!code)return say('合言葉を入れてください。');
+  if(code.length<4)return say('合言葉は4文字以上にしてください。短い合言葉は他人に当てられやすくなります。');
   $('join').disabled=true;say('接続中…');
   const db=await dbP;
   if(!db){$('join').disabled=false;return say('この画面ではペアを組めません。1人練習は遊べます。')}
